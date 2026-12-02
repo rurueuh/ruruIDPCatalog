@@ -1,0 +1,203 @@
+id: penpot
+name: Penpot
+category: Design
+version: 2.19.5
+license: MPL-2.0
+website: https://penpot.app
+summary: Open-source design and prototyping tool for product teams.
+description: >-
+  Penpot is a design tool that runs in the browser: screens, components, design tokens and
+  clickable prototypes, with real-time collaboration. Files are open standards (SVG, CSS, HTML),
+  so developers can inspect a design and copy its values directly.
+useCases:
+  - Design the screens of the project and keep them next to its code and data
+  - Share prototypes with the team without a paid seat per person
+  - Give developers an inspect view with CSS and SVG ready to copy
+data: >-
+  Design files are kept in a PostgreSQL database and their images and fonts in an S3 store, both
+  on volumes inside the project. Removing the product deletes them.
+access: >-
+  One web page for the whole team. Give it a public address, or keep it inside the project and
+  reach it through the project tunnel.
+notes:
+  - "Without a first account and with registration closed, create an account from a shell in the backend pod: python3 manage.py create-profile -n <name> -e <email> -p <password>"
+  - "Email is off: invitations and password resets are not sent."
+  - The backend takes about two minutes to start after each restart.
+  - The database and the S3 volume are not part of the platform backups yet.
+
+params:
+  - key: admin_name
+    label: Full name
+    type: text
+    group: account
+    placeholder: Ada Lovelace
+  - key: admin_email
+    label: Email
+    type: email
+    group: account
+    placeholder: ada@example.com
+  - key: admin_password
+    label: Password
+    type: password
+    group: account
+    minLen: 8
+    help: At least 8 characters. It is sent once to create the account and is not stored by the platform.
+  - key: registration
+    label: Open registration
+    type: bool
+    group: options
+    default: "false"
+    "on": enable-registration
+    "off": disable-registration
+    help: Anyone who can reach the address can create an account. Leave it off and invite people from Penpot instead.
+  - key: assets_storage
+    label: Design assets
+    type: size
+    group: storage
+    default: 5Gi
+    volume: s3
+    help: Images and fonts uploaded in the designs.
+  - key: db_storage
+    label: Database
+    type: size
+    group: storage
+    default: 2Gi
+    volume: db
+    help: Files, pages and their history.
+
+actions:
+  - label: The first account is created as soon as Penpot has started, about two minutes after the install.
+    component: backend
+    needs: [admin_name, admin_email, admin_password]
+    command:
+      - python3
+      - manage.py
+      - create-profile
+      - -n
+      - "{param:admin_name}"
+      - -e
+      - "{param:admin_email}"
+      - -p
+      - "{param:admin_password}"
+
+x-flags: &flags "{param:registration} enable-login-with-password disable-email-verification disable-smtp disable-secure-session-cookies enable-prepl-server disable-onboarding disable-admin-console"
+
+components:
+  - role: Web interface
+    kind: custom
+    image: penpotapp/frontend:2.19.5
+    port: 8080
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { cpu: 200m, memory: 128Mi }
+    env:
+      PENPOT_BACKEND_URI: "http://{svc:backend}:6060"
+      PENPOT_EXPORTER_URI: "http://{svc:exporter}:6061"
+      PENPOT_FLAGS: *flags
+      PENPOT_HTTP_SERVER_MAX_BODY_SIZE: "367001600"
+      PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: "367001600"
+      PENPOT_PUBLIC_URI: "{public}"
+
+  - suffix: backend
+    role: API and background jobs
+    kind: custom
+    image: penpotapp/backend:2.19.5
+    port: 6060
+    nonRoot: true
+    uid: 1001
+    resources:
+      requests: { cpu: 50m, memory: 768Mi }
+      limits: { cpu: 1500m, memory: 2Gi }
+    env:
+      AWS_REGION: us-east-1
+      PENPOT_DATABASE_URI: "postgresql://{svc:db}/penpot"
+      PENPOT_DATABASE_USERNAME: penpot
+      PENPOT_FLAGS: *flags
+      PENPOT_HTTP_SERVER_MAX_BODY_SIZE: "367001600"
+      PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: "367001600"
+      PENPOT_OBJECTS_STORAGE_BACKEND: s3
+      PENPOT_OBJECTS_STORAGE_S3_BUCKET: penpot
+      PENPOT_OBJECTS_STORAGE_S3_ENDPOINT: "http://{svc:s3}:9000"
+      PENPOT_OBJECTS_STORAGE_S3_REGION: us-east-1
+      PENPOT_PUBLIC_URI: "{public}"
+      PENPOT_REDIS_URI: "redis://{svc:redis}/0"
+      PENPOT_TELEMETRY_ENABLED: "false"
+    secrets:
+      AWS_ACCESS_KEY_ID: s3-access
+      AWS_SECRET_ACCESS_KEY: s3-secret
+      PENPOT_DATABASE_PASSWORD: db-password
+      PENPOT_SECRET_KEY: secret-key
+
+  - suffix: exporter
+    role: PDF, PNG and SVG exports
+    kind: custom
+    image: penpotapp/exporter:2.19.5
+    port: 6061
+    nonRoot: true
+    uid: 1001
+    resources:
+      requests: { cpu: 50m, memory: 512Mi }
+      limits: { cpu: 500m, memory: 1Gi }
+    env:
+      PENPOT_FLAGS: *flags
+      PENPOT_INTERNAL_URI: "http://{svc:}:{mainPort}"
+      PENPOT_PUBLIC_URI: "{public}"
+      PENPOT_REDIS_URI: "redis://{svc:redis}/0"
+    secrets:
+      PENPOT_SECRET_KEY: secret-key
+
+  - suffix: db
+    role: PostgreSQL database
+    kind: database
+    type: postgres
+    image: postgres:16.16-alpine
+    port: 5432
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { cpu: 250m, memory: 256Mi }
+    storage: 2Gi
+    env:
+      POSTGRES_DB: penpot
+      POSTGRES_USER: penpot
+    secrets:
+      POSTGRES_PASSWORD: db-password
+
+  - suffix: redis
+    role: Cache and live collaboration events
+    kind: cache
+    type: redis
+    image: redis:7.4.12-alpine
+    port: 6379
+    resources:
+      requests: { cpu: 10m, memory: 16Mi }
+      limits: { cpu: 100m, memory: 64Mi }
+    storage: 1Gi
+
+  - suffix: s3
+    role: S3 store for images and fonts
+    kind: custom
+    image: rustfs/rustfs:1.0.7
+    port: 9000
+    nonRoot: true
+    uid: 10001
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { cpu: 200m, memory: 128Mi }
+    storage: 5Gi
+    storageMount: /data
+    command:
+      - sh
+      - -c
+      - >-
+        /entrypoint.sh rustfs & pid=$!; trap "kill $pid" TERM INT;
+        until curl -sf -o /dev/null http://127.0.0.1:9000/health; do sleep 1; done;
+        curl -s -o /dev/null -X PUT --aws-sigv4 "aws:amz:us-east-1:s3"
+        --user "$RUSTFS_ACCESS_KEY:$RUSTFS_SECRET_KEY" http://127.0.0.1:9000/penpot;
+        wait $pid; wait $pid
+    env:
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_VOLUMES: /data
+    secrets:
+      RUSTFS_ACCESS_KEY: s3-access
+      RUSTFS_SECRET_KEY: s3-secret

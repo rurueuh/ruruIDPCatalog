@@ -1,0 +1,16 @@
+ARG VERSION
+
+FROM node:22-bookworm AS build
+ARG VERSION
+RUN git clone --depth 1 --branch "v${VERSION}" https://github.com/excalidraw/excalidraw.git /src
+WORKDIR /src
+COPY build.env /tmp/build.env
+RUN grep -o '^[A-Z0-9_]*' /tmp/build.env | while read -r key; do sed -i "/^${key}=/d" .env.production; done \
+ && cat /tmp/build.env >> .env.production
+RUN yarn --network-timeout 600000 && yarn build:app:docker
+
+FROM nginx:1.27-alpine
+COPY --from=build /src/excalidraw-app/build /usr/share/nginx/html
+COPY runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
+RUN chmod +x /docker-entrypoint.d/40-runtime-config.sh
+HEALTHCHECK CMD wget -q -O /dev/null http://localhost || exit 1

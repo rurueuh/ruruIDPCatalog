@@ -1,0 +1,78 @@
+id: excalidraw
+name: Excalidraw
+category: Whiteboard
+version: 0.18.1
+license: MIT
+website: https://excalidraw.com
+summary: Hand-drawn style whiteboard for diagrams and sketches.
+description: >-
+  Excalidraw is a virtual whiteboard with a hand-drawn look. It opens instantly, needs no account
+  and is made for quick diagrams rather than polished designs.
+useCases:
+  - Sketch an architecture or a data flow during a call
+  - Draw a wireframe before opening a design tool
+  - Explain an idea with boxes and arrows, then export it as PNG or SVG
+
+variants:
+  - id: standard
+    name: Standard
+    summary: The official image. Live collaboration and share links go through excalidraw.com.
+    version: latest
+    data: >-
+      Nothing is stored on the platform. Each drawing stays in the browser of the person who made
+      it and is shared as a file or a link.
+    access: >-
+      One web page. Give it a public address, or keep it inside the project and reach it through
+      the project tunnel.
+    notes:
+      - Live collaboration rooms and share links use the public excalidraw.com services; the drawing is end-to-end encrypted, but it leaves your infrastructure.
+      - "There is no account and no access control: anyone who can reach the address can use it."
+    components:
+      - role: Web application
+        kind: custom
+        image: excalidraw/excalidraw:latest@sha256:f7ee194addd607bf831d2af0f0a34463dd4225e426cf35199ef0b12a803398e9
+        port: 80
+        resources:
+          requests: { cpu: 10m, memory: 32Mi }
+          limits: { cpu: 200m, memory: 128Mi }
+
+  - id: collab
+    name: Self-hosted collaboration
+    summary: Live collaboration goes through a room server inside the project, nothing is sent to excalidraw.com.
+    data: >-
+      Nothing is stored on the platform. A drawing lives in the browsers of the people in the
+      room; when the last person leaves, each of them keeps their own copy.
+    access: >-
+      Two addresses: the whiteboard and its room server. Both need a public address for people
+      outside the project network to draw together.
+    notes:
+      - Live collaboration is relayed by the room server of this project and stays end-to-end encrypted.
+      - Share links and images inside a shared room are not available in this variant, they rely on services of excalidraw.com.
+      - "There is no account and no access control: anyone who can reach the address can use it."
+    params:
+      - key: room_address
+        label: Room server hostname
+        type: hostname
+        group: access
+        component: room
+        requiredWithAddress: true
+        placeholder: draw-room.example.com
+        help: Browsers connect to it for live collaboration. Its DNS record must point to the platform too.
+    components:
+      - role: Web application
+        kind: custom
+        image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1
+        port: 80
+        resources:
+          requests: { cpu: 10m, memory: 32Mi }
+          limits: { cpu: 200m, memory: 128Mi }
+        env:
+          EXCALIDRAW_WS_SERVER_URL: "{url:room}"
+      - suffix: room
+        role: Live collaboration room server
+        kind: custom
+        image: excalidraw/excalidraw-room:sha-03ff435@sha256:2fe999f9be4379e3ee282fc45d75d84a691a6383dde33544514cc395287c7a70
+        port: 80
+        resources:
+          requests: { cpu: 10m, memory: 48Mi }
+          limits: { cpu: 200m, memory: 128Mi }

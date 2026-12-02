@@ -1,0 +1,136 @@
+# ruruIDPCatalog
+
+Product catalog of RuruIDP. A product is a ready-made tool (a whiteboard, a design tool, ...) that a
+project owner installs in their project from the Catalog tab. RuruIDP reads this repository at
+runtime, so adding or changing a product is a commit here, not a new build of the platform.
+
+## Layout
+
+```
+products/<id>/product.yaml   one product
+images/<name>/               an image built for the catalog (Dockerfile + VERSION)
+```
+
+## A product
+
+`products/<id>/product.yaml`, where `<id>` is also the `id` in the file.
+
+```yaml
+id: excalidraw
+name: Excalidraw
+category: Whiteboard
+version: 0.18.1
+license: MIT
+website: https://excalidraw.com
+summary: One line shown on the card.
+description: A paragraph shown in the details.
+useCases:
+  - What people use it for
+
+data: Where the data lives.
+access: How people reach it.
+notes:
+  - Things to know before installing.
+
+params: []
+actions: []
+components:
+  - role: Web application
+    kind: custom
+    image: excalidraw/excalidraw:latest
+    port: 80
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { cpu: 200m, memory: 128Mi }
+```
+
+The first component is the main one: it has no `suffix` and takes the public address chosen at
+install. Every other component has a `suffix` and is named `<id>-<suffix>` in the project.
+
+### Variants
+
+A product can offer several variants. `data`, `access`, `notes`, `params`, `actions` and
+`components` then move under each variant, and the person installing picks one.
+
+```yaml
+variants:
+  - id: standard
+    name: Standard
+    summary: One line that tells the variants apart.
+    components: [...]
+  - id: collab
+    name: Self-hosted collaboration
+    summary: ...
+    params: [...]
+    components: [...]
+```
+
+### Components
+
+| Field | Meaning |
+|---|---|
+| `suffix` | empty for the main component |
+| `role` | what the component does, shown to the user |
+| `kind` | `custom`, `database` or `cache` |
+| `type` | `postgres`, `mysql`, `redis` for a database or a cache |
+| `image`, `port` | image with a tag or a digest, container port |
+| `nonRoot`, `uid` | run as this user instead of the image default |
+| `resources` | cpu and memory requests and limits, all four required |
+| `storage`, `storageMount` | volume size and where it is mounted |
+| `command`, `args` | override the image entrypoint |
+| `env` | public variables, may use the placeholders below |
+| `secrets` | `VARIABLE: reference`; one value is generated per reference and shared by every variable that uses it |
+
+Placeholders in `env`:
+
+| Placeholder | Becomes |
+|---|---|
+| `{svc:<suffix>}` | cluster hostname of a component (`{svc:}` for the main one) |
+| `{url:<suffix>}` | `https://<hostname>` when the component has a public hostname, its cluster URL otherwise |
+| `{public}` | same as `{url:}` |
+| `{mainPort}` | service port of the main component |
+| `{param:<key>}` | value of a parameter; passwords are refused here |
+
+### Parameters
+
+Parameters build the install form.
+
+| Type | Use |
+|---|---|
+| `text`, `email` | free value |
+| `password` | never written to git or to a variable, only usable in an action; needs `minLen` of 8 or more |
+| `bool` | `on` and `off` give the text the placeholder becomes; needs a `default` |
+| `size` | size of the volume of the component named in `volume` (`main` for the main one), in whole `Gi` |
+| `hostname` | public hostname for the component named in `component`; `requiredWithAddress: true` makes it mandatory when the main component is public |
+
+`group` places the field in the form: `access`, `account`, `options` or `storage`. Parameters of the
+`account` group are all-or-nothing.
+
+### Actions
+
+A command run once in a component after the install, retried until the component answers.
+
+```yaml
+actions:
+  - label: Shown to the user after the install.
+    component: backend
+    needs: [admin_email, admin_password]
+    command: [create-user, "{param:admin_email}", "{param:admin_password}"]
+```
+
+The action only runs when every parameter in `needs` has a value.
+
+## Images
+
+Use the upstream image whenever it works. When a product needs its own build, add
+`images/<name>/` with a `Dockerfile` and a `VERSION` file. A push to `main` builds it and publishes
+`ghcr.io/rurueuh/catalog-<name>:<version>`. The build receives `VERSION` as a build argument.
+
+## Checks
+
+RuruIDP validates every product when it loads the catalog and skips the ones that fail, with the
+reason in its logs. The other products keep working.
+
+## License
+
+MIT. Each product keeps the license of its upstream project.
