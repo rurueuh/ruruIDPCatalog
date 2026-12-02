@@ -11,6 +11,8 @@ RUN yarn --network-timeout 600000 && yarn build:app:docker
 
 FROM nginx:1.27-alpine
 COPY --from=build /src/excalidraw-app/build /usr/share/nginx/html
+COPY --from=build /src/packages/excalidraw/fonts/Assistant /usr/share/nginx/html/fonts/Assistant
+RUN cd /usr/share/nginx/html  && grep -rl 'excalidraw.nyc3.cdn.digitaloceanspaces.com/oss/' . | xargs -r sed -i 's|https://excalidraw.nyc3.cdn.digitaloceanspaces.com/oss/|/|g'  && sed -i 's|https://scripts.simpleanalyticscdn.com/latest.js|/noop.js|g' index.html  && : > noop.js  && ! grep -rlE 'digitaloceanspaces|simpleanalyticscdn' .
 COPY runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 RUN chmod +x /docker-entrypoint.d/40-runtime-config.sh
 HEALTHCHECK CMD wget -q -O /dev/null http://localhost || exit 1

@@ -8,7 +8,7 @@ runtime, so adding or changing a product is a commit here, not a new build of th
 
 ```
 products/<id>/product.yaml   one product
-images/<name>/               an image built for the catalog (Dockerfile + VERSION)
+images/<name>/               an image built for the catalog (Dockerfile, VERSION, REVISION)
 ```
 
 ## A product
@@ -123,8 +123,11 @@ The action only runs when every parameter in `needs` has a value.
 ## Images
 
 Use the upstream image whenever it works. When a product needs its own build, add
-`images/<name>/` with a `Dockerfile` and a `VERSION` file. A push to `main` builds it and publishes
-`ghcr.io/rurueuh/catalog-<name>:<version>`. The build receives `VERSION` as a build argument.
+`images/<name>/` with a `Dockerfile`, a `VERSION` file (the upstream version, passed to the build as
+the `VERSION` argument) and a `REVISION` file (a number, raised on every change to the image). A push
+to `main` builds it and publishes `ghcr.io/rurueuh/catalog-<name>:<version>-r<revision>`. A tag is
+never rebuilt with different content: change the image, raise the revision, then point the product
+at the new tag.
 
 ## Checks
 

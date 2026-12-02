@@ -33,7 +33,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - id: version
-        run: echo "version=$(tr -d '[:space:]' < images/${{ matrix.image }}/VERSION)" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(tr -d '[:space:]' < images/${{ matrix.image }}/VERSION)
+          revision=$(tr -d '[:space:]' < images/${{ matrix.image }}/REVISION)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$version-r$revision" >> "$GITHUB_OUTPUT"
 
       - id: owner
         run: echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
@@ -53,10 +57,10 @@ jobs:
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
           tags: |
-            ghcr.io/${{ steps.owner.outputs.owner }}/catalog-${{ matrix.image }}:${{ steps.version.outputs.version }}
+            ghcr.io/${{ steps.owner.outputs.owner }}/catalog-${{ matrix.image }}:${{ steps.version.outputs.tag }}
             ghcr.io/${{ steps.owner.outputs.owner }}/catalog-${{ matrix.image }}:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.version=${{ steps.version.outputs.tag }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
