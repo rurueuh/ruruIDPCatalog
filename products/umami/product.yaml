@@ -1,0 +1,87 @@
+id: umami
+name: Umami
+category: Analytics
+version: 3.5.0
+license: MIT
+website: https://umami.is
+summary: Privacy-friendly web analytics for the sites of the project.
+description: >-
+  Umami counts visits, pages, referrers, countries and devices without cookies and without
+  collecting personal data, so it needs no consent banner. One script tag in a site is enough to
+  start measuring it.
+useCases:
+  - See how many people visit a site and which pages they read
+  - Measure a launch or a campaign without sending data to a third party
+  - Share a read-only dashboard with someone outside the team
+data: >-
+  Visits are kept in a PostgreSQL database on a volume inside the project. Removing the product
+  deletes them.
+access: >-
+  One web page: the dashboard, and the address browsers send their visits to. It needs a public
+  address, otherwise visitors of a public site cannot reach it.
+notes:
+  - "Without an administrator password set at install, the first login is admin / umami: change it immediately, before giving the product a public address."
+  - "After the install, add a website in the dashboard and copy its script tag into the pages to measure."
+  - The database is not part of the platform backups yet.
+
+params:
+  - key: admin_password
+    label: Administrator password
+    type: password
+    group: account
+    minLen: 8
+    help: Password of the admin user, set once the product has started. It is sent once and not stored by the platform.
+  - key: db_storage
+    label: Database
+    type: size
+    group: storage
+    default: 2Gi
+    volume: db
+    help: Visits and their history.
+
+actions:
+  - label: The password of the admin user is set as soon as Umami has started, about a minute after the install.
+    component: db
+    needs: [admin_password]
+    command:
+      - sh
+      - -c
+      - >-
+        printf '%s\n' "create extension if not exists pgcrypto;"
+        "update \"user\" set password = crypt(:'pw', gen_salt('bf', 10)) where username = 'admin' returning 1;"
+        | psql -U umami -d umami -At -v ON_ERROR_STOP=1 -v pw="$1" | grep -qx 1
+      - sh
+      - "{param:admin_password}"
+
+components:
+  - role: Dashboard and visit collector
+    kind: custom
+    image: ghcr.io/umami-software/umami:3.5.0
+    port: 3000
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+    health:
+      type: http
+      path: /api/heartbeat
+    env:
+      DISABLE_TELEMETRY: "1"
+    secrets:
+      APP_SECRET: app-secret
+      DATABASE_URL: "postgresql://umami:{secret:db-password}@{svc:db}:5432/umami"
+
+  - suffix: db
+    role: PostgreSQL database
+    kind: database
+    type: postgres
+    image: postgres:16.16-alpine
+    port: 5432
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { cpu: 250m, memory: 256Mi }
+    storage: 2Gi
+    env:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+    secrets:
+      POSTGRES_PASSWORD: db-password

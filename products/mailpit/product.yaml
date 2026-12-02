@@ -1,0 +1,57 @@
+id: mailpit
+name: Mailpit
+category: Development
+version: 1.34.1
+license: MIT
+website: https://mailpit.axllent.org
+summary: Catches the mail an application sends, so test messages never reach real people.
+description: >-
+  Mailpit is a fake mail server with a web inbox. Point a preproduction or test application at it:
+  every message it sends is captured and shown in the browser instead of being delivered.
+useCases:
+  - Test sign-up, password reset and notification mails without sending anything
+  - Check how a message looks in HTML and in plain text, and which links it carries
+  - Keep preproduction from mailing real customers by mistake
+data: >-
+  Captured messages are kept in memory, the 500 most recent ones. They are lost when the product
+  restarts, and nothing is stored on a volume.
+access: >-
+  A web inbox, and an SMTP server reachable only from the components of this project at
+  mailpit port 1025.
+notes:
+  - "In the application, set the SMTP host to <project>-mailpit, the port to 1025, no TLS; any user name and password are accepted."
+  - Without a login, anyone who can reach the web address can read the captured mail. Set one before giving it a public address.
+  - It never delivers mail. For real sending, use an account from the SMTP tab.
+
+params:
+  - key: ui_user
+    label: User name
+    type: text
+    group: account
+    placeholder: team
+  - key: ui_password
+    label: Password
+    type: password
+    group: account
+    minLen: 8
+    help: Protects the web inbox. Stored as a secret of the project.
+
+components:
+  - role: Web inbox and SMTP server
+    kind: custom
+    image: axllent/mailpit:v1.34.1
+    port: 8025
+    extraPorts:
+      - { name: smtp, port: 1025 }
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { cpu: 200m, memory: 128Mi }
+    health:
+      type: http
+      path: /readyz
+    env:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    secrets:
+      MP_UI_AUTH: "{param:ui_user}:{param:ui_password}"

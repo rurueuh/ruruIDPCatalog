@@ -1,0 +1,50 @@
+id: uptime-kuma
+name: Uptime Kuma
+category: Monitoring
+version: 2.5.13
+license: MIT
+website: https://uptime.kuma.pet
+summary: Uptime checks and a status page for the sites of the project.
+description: >-
+  Uptime Kuma checks that websites, APIs and ports answer, keeps their history and warns when one
+  goes down. It can also publish a status page that shows the current state to your users.
+useCases:
+  - Know that the site or the API of the project is down before a user tells you
+  - Publish a status page for customers or the team
+  - Get a notification by email, Discord, Slack or a webhook when a check fails
+data: >-
+  Checks, their history and the settings are kept in a SQLite database on a volume inside the
+  project. Removing the product deletes them.
+access: >-
+  One web page: the dashboard, and the status pages you choose to publish. Give it a public
+  address to share a status page, or keep it inside the project.
+notes:
+  - The first person who opens it creates the administrator account. Open it right after the install, before sharing the address.
+  - Checks run from inside the cluster. They reach public addresses and the services of this project, not private networks.
+  - It runs on the same platform as the sites it watches. If the whole platform is down, it is down too.
+
+params:
+  - key: data_storage
+    label: History
+    type: size
+    group: storage
+    default: 2Gi
+    volume: main
+    help: Checks and their history.
+
+components:
+  - role: Monitoring dashboard and status pages
+    kind: custom
+    image: louislam/uptime-kuma:2.5.13-rootless
+    port: 3001
+    nonRoot: true
+    uid: 1000
+    resources:
+      requests: { cpu: 25m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+    storage: 2Gi
+    storageMount: /app/data
+    health:
+      type: tcp
+    env:
+      UPTIME_KUMA_DB_TYPE: sqlite

@@ -79,7 +79,9 @@ variants:
 | `storage`, `storageMount` | volume size and where it is mounted |
 | `command`, `args` | override the image entrypoint |
 | `env` | public variables, may use the placeholders below |
-| `secrets` | `VARIABLE: reference`; one value is generated per reference and shared by every variable that uses it |
+| `secrets` | `VARIABLE: reference` generates one value per reference, shared by every variable that uses it. A value can also be a template: `"postgresql://app:{secret:db-password}@{svc:db}:5432/app"`. Templates may use `{param:<key>}`, passwords included; a template whose parameters are empty is left out |
+| `extraPorts` | more ports on the component and its service: `- { name: smtp, port: 1025 }` |
+| `health` | `{ type: tcp }` or `{ type: http, path: /healthz }`; without it the component counts as ready as soon as it starts |
 
 Placeholders in `env`:
 
