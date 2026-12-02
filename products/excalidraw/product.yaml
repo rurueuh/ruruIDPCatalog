@@ -38,16 +38,19 @@ variants:
 
   - id: collab
     name: Self-hosted collaboration
-    summary: Live collaboration goes through a room server inside the project, nothing is sent to excalidraw.com.
+    summary: Live collaboration, share links and images stay inside the project, nothing is sent to excalidraw.com.
     data: >-
-      Nothing is stored on the platform. A drawing lives in the browsers of the people in the
-      room; when the last person leaves, each of them keeps their own copy.
+      Share links, the last state of each collaboration room and the images placed in them are
+      kept on a volume of the project. Everything is encrypted in the browser before it is sent:
+      the platform only stores data it cannot read, the key stays in the link. Rooms not used for
+      90 days are deleted with their images.
     access: >-
       Two addresses: the whiteboard and its room server. Both need a public address for people
       outside the project network to draw together.
     notes:
       - Live collaboration is relayed by the room server of this project and stays end-to-end encrypted.
-      - Share links and images inside a shared room are not available in this variant, they rely on services of excalidraw.com.
+      - Share links and images in shared rooms go to the storage service of this project, through the whiteboard address.
+      - Losing a link means losing the drawing; the platform cannot decrypt it.
       - "There is no account and no access control: anyone who can reach the address can use it."
     params:
       - key: room_address
@@ -58,16 +61,24 @@ variants:
         requiredWithAddress: true
         placeholder: draw-room.example.com
         help: Browsers connect to it for live collaboration. Its DNS record must point to the platform too.
+      - key: storage_size
+        label: Share links and images
+        type: size
+        group: storage
+        default: 2Gi
+        volume: storage
+        help: Encrypted share links, room scenes and the images placed in them.
     components:
       - role: Web application
         kind: custom
-        image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1-r2
+        image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1-r3
         port: 80
         resources:
           requests: { cpu: 10m, memory: 32Mi }
           limits: { cpu: 200m, memory: 128Mi }
         env:
           EXCALIDRAW_WS_SERVER_URL: "{url:room}"
+          EXCALIDRAW_STORAGE_BACKEND: "{url:storage}"
       - suffix: room
         role: Live collaboration room server
         kind: custom
@@ -76,3 +87,18 @@ variants:
         resources:
           requests: { cpu: 10m, memory: 48Mi }
           limits: { cpu: 200m, memory: 128Mi }
+      - suffix: storage
+        role: Storage for share links, rooms and images
+        kind: custom
+        image: ghcr.io/rurueuh/catalog-excalidraw-storage:1.0.0-r1
+        port: 8080
+        nonRoot: true
+        uid: 65532
+        storage: 2Gi
+        storageMount: /data
+        health:
+          type: http
+          path: /healthz
+        resources:
+          requests: { cpu: 10m, memory: 16Mi }
+          limits: { cpu: 200m, memory: 64Mi }
