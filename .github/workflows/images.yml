@@ -9,8 +9,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
+
+concurrency:
+  group: images
+  cancel-in-progress: false
 
 jobs:
   list:
@@ -35,14 +39,11 @@ jobs:
       - id: version
         run: |
           version=$(tr -d '[:space:]' < images/${{ matrix.image }}/VERSION)
-          revision=$(tr -d '[:space:]' < images/${{ matrix.image }}/REVISION)
+          content=$(git rev-parse --short=8 HEAD:images/${{ matrix.image }})
+          owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=$version-r$revision" >> "$GITHUB_OUTPUT"
-
-      - id: owner
-        run: echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/setup-buildx-action@v3
+          echo "tag=$version-$content" >> "$GITHUB_OUTPUT"
+          echo "repo=ghcr.io/$owner/catalog-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/login-action@v3
         with:
@@ -50,17 +51,62 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - id: exists
+        run: |
+          if docker manifest inspect "${{ steps.version.outputs.repo }}:${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+        if: steps.exists.outputs.built == 'false'
+
       - uses: docker/build-push-action@v6
+        if: steps.exists.outputs.built == 'false'
         with:
           context: images/${{ matrix.image }}
           push: true
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
           tags: |
-            ghcr.io/${{ steps.owner.outputs.owner }}/catalog-${{ matrix.image }}:${{ steps.version.outputs.tag }}
-            ghcr.io/${{ steps.owner.outputs.owner }}/catalog-${{ matrix.image }}:latest
+            ${{ steps.version.outputs.repo }}:${{ steps.version.outputs.tag }}
+            ${{ steps.version.outputs.repo }}:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.version.outputs.tag }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  products:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: point the products at the new images
+        run: |
+          set -e
+          owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
+          for dir in images/*/; do
+            name=$(basename "$dir")
+            tag="$(tr -d '[:space:]' < "$dir/VERSION")-$(git rev-parse --short=8 "HEAD:images/$name")"
+            grep -rlE "ghcr.io/$owner/catalog-$name:" products | while read -r f; do
+              sed -i -E "s#(ghcr.io/$owner/catalog-$name:)[^[:space:]@\"]+(@sha256:[a-f0-9]+)?#\1$tag#g" "$f"
+            done
+          done
+          if git diff --quiet; then
+            echo "products already use the current images"
+            exit 0
+          fi
+          git diff --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "products: use the images built from $(git rev-parse --short HEAD)"
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1

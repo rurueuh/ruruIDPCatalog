@@ -1,7 +1,6 @@
 id: mailpit
 name: Mailpit
 category: Development
-version: 1.34.1
 license: MIT
 website: https://mailpit.axllent.org
 summary: Catches the mail an application sends, so test messages never reach real people.

@@ -1,7 +1,6 @@
 id: uptime-kuma
 name: Uptime Kuma
 category: Monitoring
-version: 2.5.13
 license: MIT
 website: https://uptime.kuma.pet
 summary: Uptime checks and a status page for the sites of the project.

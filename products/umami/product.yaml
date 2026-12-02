@@ -1,7 +1,6 @@
 id: umami
 name: Umami
 category: Analytics
-version: 3.5.0
 license: MIT
 website: https://umami.is
 summary: Privacy-friendly web analytics for the sites of the project.

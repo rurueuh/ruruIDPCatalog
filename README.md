@@ -19,7 +19,6 @@ images/<name>/               an image built for the catalog (Dockerfile, VERSION
 id: excalidraw
 name: Excalidraw
 category: Whiteboard
-version: 0.18.1
 license: MIT
 website: https://excalidraw.com
 summary: One line shown on the card.
@@ -125,11 +124,21 @@ The action only runs when every parameter in `needs` has a value.
 ## Images
 
 Use the upstream image whenever it works. When a product needs its own build, add
-`images/<name>/` with a `Dockerfile`, a `VERSION` file (the upstream version, passed to the build as
-the `VERSION` argument) and a `REVISION` file (a number, raised on every change to the image). A push
-to `main` builds it and publishes `ghcr.io/rurueuh/catalog-<name>:<version>-r<revision>`. A tag is
-never rebuilt with different content: change the image, raise the revision, then point the product
-at the new tag.
+`images/<name>/` with a `Dockerfile` and a `VERSION` file (the upstream version, passed to the build
+as the `VERSION` argument). A push to `main` builds it and publishes
+`ghcr.io/rurueuh/catalog-<name>:<version>-<content>`, where `<content>` is the hash of the
+`images/<name>` folder: any change gives a new tag and an unchanged folder is not rebuilt. After the
+build, the workflow points every product that uses `catalog-<name>` at the new tag on `main`.
+
+## Versions and updates
+
+The version shown for a product is the tag of its first component's image (`v1.34.1` and
+`1.34.1-alpine` both show `1.34.1`). Set `version` on a product or a variant only when the tag says
+nothing useful, such as `latest`.
+
+Renovate, run by the platform every six hours, opens a pull request per product when an image has a
+newer version, and one for the upstream `VERSION` of a built image. Once a pull request is merged,
+projects that installed the product see "update available" in their Catalog tab.
 
 ## Checks
 
