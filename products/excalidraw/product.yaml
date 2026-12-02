@@ -70,7 +70,7 @@ variants:
     components:
       - role: Web application
         kind: custom
-        image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1-r4
+        image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1-5282dfa8
         port: 80
         resources:
           requests: { cpu: 10m, memory: 32Mi }
@@ -89,7 +89,7 @@ variants:
       - suffix: storage
         role: Storage for share links, rooms and images
         kind: custom
-        image: ghcr.io/rurueuh/catalog-excalidraw-storage:1.0.0-r1
+        image: ghcr.io/rurueuh/catalog-excalidraw-storage:1.0.0-e744fc46
         port: 8080
         nonRoot: true
         uid: 65532
