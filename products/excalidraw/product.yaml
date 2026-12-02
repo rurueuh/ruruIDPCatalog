@@ -71,7 +71,7 @@ variants:
     components:
       - role: Web application
         kind: custom
-        image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1-r3
+        image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1-r4
         port: 80
         resources:
           requests: { cpu: 10m, memory: 32Mi }
