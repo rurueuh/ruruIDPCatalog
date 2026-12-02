@@ -10,7 +10,7 @@ RUN grep -o '^[A-Z0-9_]*' /tmp/build.env | while read -r key; do sed -i "/^${key
  && cat /tmp/build.env >> .env.production
 RUN yarn --network-timeout 600000 && yarn build:app:docker
 
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 COPY --from=build /src/excalidraw-app/build /usr/share/nginx/html
 COPY --from=build /src/packages/excalidraw/fonts/Assistant /usr/share/nginx/html/fonts/Assistant
 RUN cd /usr/share/nginx/html  && grep -rl 'excalidraw.nyc3.cdn.digitaloceanspaces.com/oss/' . | xargs -r sed -i 's|https://excalidraw.nyc3.cdn.digitaloceanspaces.com/oss/|/|g'  && sed -i 's|https://scripts.simpleanalyticscdn.com/latest.js|/noop.js|g' index.html  && : > noop.js  && ! grep -rlE 'digitaloceanspaces|simpleanalyticscdn' .
