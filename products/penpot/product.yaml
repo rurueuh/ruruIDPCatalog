@@ -108,7 +108,6 @@ components:
     health:
       type: http
       path: /readyz
-      periodSeconds: 10
     nonRoot: true
     uid: 1001
     resources:
