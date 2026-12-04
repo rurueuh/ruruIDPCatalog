@@ -1,0 +1,40 @@
+name: validate
+
+on:
+  pull_request:
+    paths:
+      - products/**
+      - .github/workflows/validate.yml
+  push:
+    branches: [main]
+    paths:
+      - products/**
+      - .github/workflows/validate.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  products:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: catalog
+
+      - uses: actions/checkout@v4
+        with:
+          repository: rurueuh/ruruIDPv2
+          ssh-key: ${{ secrets.IDP_DEPLOY_KEY }}
+          path: idp
+          sparse-checkout: backend
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: idp/backend/go.mod
+          cache-dependency-path: idp/backend/go.sum
+
+      - name: Validate products with the IDP validator
+        working-directory: idp/backend
+        run: go run ./cmd/catalog-validate "$GITHUB_WORKSPACE/catalog"
