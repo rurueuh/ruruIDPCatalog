@@ -31,6 +31,9 @@ variants:
         kind: custom
         image: excalidraw/excalidraw:latest@sha256:f7ee194addd607bf831d2af0f0a34463dd4225e426cf35199ef0b12a803398e9
         port: 80
+        health:
+          type: http
+          path: /
         resources:
           requests: { cpu: 10m, memory: 32Mi }
           limits: { cpu: 200m, memory: 128Mi }
@@ -72,6 +75,9 @@ variants:
         kind: custom
         image: ghcr.io/rurueuh/catalog-excalidraw:0.18.1-5282dfa8
         port: 80
+        health:
+          type: http
+          path: /
         resources:
           requests: { cpu: 10m, memory: 32Mi }
           limits: { cpu: 200m, memory: 128Mi }
@@ -83,6 +89,9 @@ variants:
         kind: custom
         image: excalidraw/excalidraw-room:sha-03ff435@sha256:2fe999f9be4379e3ee282fc45d75d84a691a6383dde33544514cc395287c7a70
         port: 80
+        health:
+          type: http
+          path: /
         resources:
           requests: { cpu: 10m, memory: 48Mi }
           limits: { cpu: 200m, memory: 128Mi }

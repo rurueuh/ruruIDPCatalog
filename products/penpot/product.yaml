@@ -86,6 +86,9 @@ components:
     kind: custom
     image: penpotapp/frontend:2.19.5
     port: 8080
+    health:
+      type: http
+      path: /
     resources:
       requests: { cpu: 10m, memory: 32Mi }
       limits: { cpu: 200m, memory: 128Mi }
@@ -102,6 +105,10 @@ components:
     kind: custom
     image: penpotapp/backend:2.19.5
     port: 6060
+    health:
+      type: http
+      path: /readyz
+      periodSeconds: 10
     nonRoot: true
     uid: 1001
     resources:
@@ -132,6 +139,9 @@ components:
     kind: custom
     image: penpotapp/exporter:2.19.5
     port: 6061
+    health:
+      type: http
+      path: /readyz
     nonRoot: true
     uid: 1001
     resources:
@@ -177,6 +187,9 @@ components:
     kind: custom
     image: rustfs/rustfs:1.0.7
     port: 9000
+    health:
+      type: http
+      path: /health
     nonRoot: true
     uid: 10001
     resources:
