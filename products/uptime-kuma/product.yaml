@@ -18,11 +18,22 @@ access: >-
   One web page: the dashboard, and the status pages you choose to publish. Give it a public
   address to share a status page, or keep it inside the project.
 notes:
-  - The first person who opens it creates the administrator account. Open it right after the install, before sharing the address.
+  - The administrator account is created with the user name and password of the install form as soon as Uptime Kuma has started. Without them, the first person who opens it creates the account, so open it right after the install, before sharing the address.
   - Checks run from inside the cluster. They reach public addresses and the services of this project, not private networks.
   - It runs on the same platform as the sites it watches. If the whole platform is down, it is down too.
 
 params:
+  - key: admin_username
+    label: User name
+    type: text
+    group: account
+    placeholder: admin
+  - key: admin_password
+    label: Password
+    type: password
+    group: account
+    minLen: 12
+    help: At least 12 characters, not a simple word. It is sent once to create the account and is not stored by the platform.
   - key: data_storage
     label: History
     type: size
@@ -30,6 +41,30 @@ params:
     default: 2Gi
     volume: main
     help: Checks and their history.
+
+actions:
+  - label: The administrator account is created as soon as Uptime Kuma has started, about half a minute after the install.
+    component: main
+    needs: [admin_username, admin_password]
+    command:
+      - sh
+      - -c
+      - |-
+        cd /app && node -e '
+        const { io } = require("socket.io-client");
+        const [user, pw] = process.argv.slice(1);
+        const s = io("http://127.0.0.1:3001", { transports: ["websocket"], reconnection: false, timeout: 10000 });
+        const fail = (m) => { console.error(m); process.exit(1) };
+        setTimeout(() => fail("timeout"), 30000);
+        s.on("connect_error", (e) => fail("not up yet: " + e.message));
+        s.on("connect", () => s.emit("needSetup", (need) => {
+          if (!need) fail("an administrator account already exists");
+          s.emit("setup", user, pw, (r) => (r && r.ok ? process.exit(0) : fail((r && r.msg) || "setup refused")));
+        }));
+        ' "$1" "$2"
+      - sh
+      - "{param:admin_username}"
+      - "{param:admin_password}"
 
 components:
   - role: Monitoring dashboard and status pages
