@@ -38,3 +38,30 @@ jobs:
       - name: Validate products with the IDP validator
         working-directory: idp/backend
         run: go run ./cmd/catalog-validate "$GITHUB_WORKSPACE/catalog"
+
+  release:
+    needs: products
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-stable
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Move the stable tag to the validated commit
+        run: |
+          git fetch --quiet --force origin 'refs/tags/stable:refs/tags/stable' || true
+          if git rev-parse -q --verify refs/tags/stable >/dev/null; then
+            if ! git merge-base --is-ancestor refs/tags/stable "$GITHUB_SHA"; then
+              echo "stable is already at a newer commit, left as it is"
+              exit 0
+            fi
+          fi
+          git tag -f stable "$GITHUB_SHA"
+          git push --force origin refs/tags/stable
+          echo "stable -> $GITHUB_SHA"
