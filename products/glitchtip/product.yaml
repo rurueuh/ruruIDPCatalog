@@ -21,7 +21,8 @@ access: >-
   browser need a public address; services of the project can send them through the public
   address too.
 notes:
-  - "After the first login, create an organization, then a project per application: its settings show the DSN to give to the Sentry SDK (SENTRY_DSN)."
+  - "Connect the components of the project from the Send errors from table of this block: each one gets its own GlitchTip project and the SENTRY_DSN variable, no copy by hand."
+  - "If the administrator account was not created (the step after the install failed or was interrupted), create it from a shell in the glitchtip pod: cd /code && ./manage.py createsuperuser, then press Connect again so it owns the organization of the project."
   - "Email is off: alerts go to a webhook, Slack, Discord or Teams, and password resets are not sent."
   - "With registration open, anyone who can reach the address can create an account; they see nothing until invited into an organization."
 
