@@ -67,10 +67,9 @@ actions:
     component: main
     needs: [admin_name, admin_email, admin_password]
     command:
-      - sh
-      - -c
+      - node
+      - -e
       - |-
-        node -e '
         const [name, email, password, workspaceName] = process.argv.slice(1);
         const body = { name, email, password };
         if (workspaceName) body.workspaceName = workspaceName;
@@ -82,8 +81,6 @@ actions:
             console.error(r.status + " " + t); process.exit(1);
           })
           .catch((e) => { console.error("not up yet: " + e.message); process.exit(1); });
-        ' "$1" "$2" "$3" "$4"
-      - sh
       - "{param:admin_name}"
       - "{param:admin_email}"
       - "{param:admin_password}"
