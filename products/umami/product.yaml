@@ -21,7 +21,7 @@ access: >-
 notes:
   - "Without an administrator password set at install, the first login is admin / umami: change it immediately, before giving the product a public address."
   - "After the install, add a website in the dashboard and copy its script tag into the pages to measure."
-  - The database is not part of the platform backups yet.
+  - "Backups are off by default: turn them on for the umami-db database in the Databases tab."
 
 params:
   - key: admin_password

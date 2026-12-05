@@ -22,7 +22,7 @@ notes:
   - "Without a first account and with registration closed, create an account from a shell in the backend pod: python3 manage.py create-profile -n <name> -e <email> -p <password>"
   - "Email is off: invitations and password resets are not sent."
   - The backend takes about two minutes to start after each restart.
-  - The database and the S3 volume are not part of the platform backups yet.
+  - "Backups are off by default: turn them on for the penpot-db database in the Databases tab; each backup also snapshots the S3 volume."
 
 params:
   - key: admin_name
@@ -69,14 +69,15 @@ actions:
     component: backend
     needs: [admin_name, admin_email, admin_password]
     command:
-      - python3
-      - manage.py
-      - create-profile
-      - -n
+      - sh
+      - -c
+      - >-
+        out=$(python3 manage.py create-profile -n "$1" -e "$2" -p "$3" 2>&1) && exit 0;
+        printf '%s' "$out" | grep -Eqi 'already.?exist|duplicate' && exit 0;
+        printf '%s\n' "$out" >&2; exit 1
+      - sh
       - "{param:admin_name}"
-      - -e
       - "{param:admin_email}"
-      - -p
       - "{param:admin_password}"
 
 x-flags: &flags "{param:registration} enable-login-with-password disable-email-verification disable-smtp disable-secure-session-cookies enable-prepl-server disable-onboarding disable-admin-console"

@@ -58,7 +58,7 @@ actions:
         setTimeout(() => fail("timeout"), 30000);
         s.on("connect_error", (e) => fail("not up yet: " + e.message));
         s.on("connect", () => s.emit("needSetup", (need) => {
-          if (!need) fail("an administrator account already exists");
+          if (!need) { console.log("an administrator account already exists"); process.exit(0); }
           s.emit("setup", user, pw, (r) => (r && r.ok ? process.exit(0) : fail((r && r.msg) || "setup refused")));
         }));
         ' "$1" "$2"
