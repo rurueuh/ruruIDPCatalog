@@ -1,0 +1,125 @@
+id: glitchtip
+name: GlitchTip
+category: Monitoring
+license: MIT
+website: https://glitchtip.com
+summary: Error tracking for the applications of the project, compatible with the Sentry SDKs.
+description: >-
+  GlitchTip collects the errors and crashes of an application with their stack trace, release,
+  browser and the steps that led to them, groups identical errors and warns the team when a new
+  one appears. It speaks the Sentry protocol: applications keep the official Sentry SDKs
+  (JavaScript, Python, Go, PHP, Java and others) and only point their DSN to this instance.
+useCases:
+  - Know about a crash in production before a user reports it
+  - See which release introduced an error and how many users it hits
+  - Catch the errors of the frontend and the backend in one place, per environment
+data: >-
+  Errors, releases and uploaded source maps are kept in a PostgreSQL database and a volume inside
+  the project, 30 days for events. Removing the product deletes them.
+access: >-
+  One web page: the dashboard, and the address the SDKs send their errors to. Errors from a
+  browser need a public address; services of the project can send them through the public
+  address too.
+notes:
+  - "After the first login, create an organization, then a project per application: its settings show the DSN to give to the Sentry SDK (SENTRY_DSN)."
+  - "Email is off: alerts go to a webhook, Slack, Discord or Teams, and password resets are not sent."
+  - "With registration open, anyone who can reach the address can create an account; they see nothing until invited into an organization."
+
+params:
+  - key: admin_email
+    label: Email
+    type: email
+    group: account
+    placeholder: ada@example.com
+    help: Email of the administrator account, used to sign in.
+  - key: admin_password
+    label: Password
+    type: password
+    group: account
+    minLen: 8
+    help: At least 8 characters. It is sent once to create the account and is not stored by the platform.
+  - key: registration
+    label: Open registration
+    type: bool
+    group: options
+    default: "false"
+    "on": "true"
+    "off": "false"
+    help: Anyone who can reach the address can create an account. Leave it off and invite people from GlitchTip instead.
+  - key: db_storage
+    label: Database
+    type: size
+    group: storage
+    default: 5Gi
+    volume: db
+    help: Errors, releases and their history.
+  - key: uploads_storage
+    label: Uploads
+    type: size
+    group: storage
+    default: 2Gi
+    volume: main
+    help: Source maps and debug files sent by the builds.
+
+actions:
+  - label: The administrator account is created as soon as GlitchTip has started, about a minute after the install.
+    component: main
+    needs: [admin_email, admin_password]
+    command:
+      - sh
+      - -c
+      - >-
+        cd /code && GT_EMAIL="$1" GT_PASSWORD="$2" python manage.py shell -c
+        "import os; from apps.users.models import User;
+        User.objects.filter(email=os.environ['GT_EMAIL']).exists() or
+        User.objects.create_superuser(email=os.environ['GT_EMAIL'], password=os.environ['GT_PASSWORD'])"
+      - sh
+      - "{param:admin_email}"
+      - "{param:admin_password}"
+
+components:
+  - role: Dashboard, error collector and background jobs
+    kind: custom
+    image: glitchtip/glitchtip:7.0.0
+    port: 8000
+    health:
+      type: http
+      path: /_health/
+    nonRoot: true
+    uid: 5000
+    resources:
+      requests: { cpu: 50m, memory: 384Mi }
+      limits: { cpu: 1000m, memory: 1Gi }
+    storage: 2Gi
+    storageMount: /code/uploads
+    env:
+      PORT: "8000"
+      GLITCHTIP_DOMAIN: "{public}"
+      CSRF_TRUSTED_ORIGINS: "{public}"
+      VALKEY_URL: ""
+      EMAIL_URL: consolemail://
+      ENABLE_USER_REGISTRATION: "{param:registration}"
+      ENABLE_ORGANIZATION_CREATION: "false"
+      GLITCHTIP_RETENTION_DAYS: "30"
+      GLITCHTIP_ENABLE_UPTIME: "false"
+      VTASKS_CONCURRENCY: "2"
+      DATABASE_POOL_MAX_SIZE: "6"
+    secrets:
+      SECRET_KEY: secret-key
+      DATABASE_URL: "postgres://glitchtip:{secret:db-password}@{svc:db}:5432/glitchtip"
+
+  - suffix: db
+    role: PostgreSQL database
+    kind: database
+    type: postgres
+    image: postgres:16.16-alpine
+    port: 5432
+    resources:
+      requests: { cpu: 25m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+    storage: 5Gi
+    env:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+    secrets:
+      POSTGRES_PASSWORD: db-password
