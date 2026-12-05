@@ -1,0 +1,145 @@
+id: docmost
+name: Docmost
+category: Documentation
+license: AGPL-3.0
+website: https://docmost.com
+summary: Team wiki with real-time collaborative editing.
+description: >-
+  Docmost is a wiki and documentation space in the browser: pages in nested spaces, real-time
+  editing by several people, comments, page history, permissions per space, and diagrams drawn
+  inside the pages. A lighter, self-hosted alternative to Confluence or Notion.
+useCases:
+  - Keep the documentation of the project next to its code and data
+  - Write runbooks, decisions and meeting notes together in real time
+  - Share some spaces with the whole team and keep others private
+data: >-
+  Pages are kept in a PostgreSQL database and attachments on a volume, both inside the project.
+  Removing the product deletes them.
+access: >-
+  One web page for the whole team. Give it a public address, or keep it inside the project and
+  reach it through the project tunnel.
+notes:
+  - "Without a first account set at install, the first person who opens the page creates the workspace and becomes its owner: open it yourself before giving the product a public address."
+  - "Email is off: invite people by copying the invitation link from the Members page; password resets are not sent."
+  - "Draw.io diagrams load their editor from diagrams.net in the browser."
+  - "Backups are off by default: turn them on for the docmost-db database in the Databases tab; each backup also snapshots the attachments volume."
+
+params:
+  - key: admin_name
+    label: Full name
+    type: text
+    group: account
+    placeholder: Ada Lovelace
+  - key: admin_email
+    label: Email
+    type: email
+    group: account
+    placeholder: ada@example.com
+  - key: admin_password
+    label: Password
+    type: password
+    group: account
+    minLen: 8
+    help: At least 8 characters. It is sent once to create the account and is not stored by the platform.
+  - key: workspace_name
+    label: Workspace name
+    type: text
+    group: account
+    placeholder: My team
+    help: Shown at the top of the wiki. It can be changed later in the settings.
+  - key: data_storage
+    label: Attachments
+    type: size
+    group: storage
+    default: 5Gi
+    volume: main
+    help: Images and files attached to the pages.
+  - key: db_storage
+    label: Database
+    type: size
+    group: storage
+    default: 2Gi
+    volume: db
+    help: Pages, comments and their history.
+
+actions:
+  - label: The first account and the workspace are created as soon as Docmost has started, about a minute after the install.
+    component: main
+    needs: [admin_name, admin_email, admin_password]
+    command:
+      - sh
+      - -c
+      - |-
+        node -e '
+        const [name, email, password, workspaceName] = process.argv.slice(1);
+        const body = { name, email, password };
+        if (workspaceName) body.workspaceName = workspaceName;
+        fetch("http://127.0.0.1:3000/api/auth/setup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+          .then(async (r) => {
+            if (r.ok) process.exit(0);
+            const t = await r.text();
+            if (r.status === 403 && /already/i.test(t)) { console.log("the workspace already exists"); process.exit(0); }
+            console.error(r.status + " " + t); process.exit(1);
+          })
+          .catch((e) => { console.error("not up yet: " + e.message); process.exit(1); });
+        ' "$1" "$2" "$3" "$4"
+      - sh
+      - "{param:admin_name}"
+      - "{param:admin_email}"
+      - "{param:admin_password}"
+      - "{param:workspace_name}"
+
+components:
+  - role: Wiki, editor and real-time collaboration
+    kind: custom
+    image: docmost/docmost:0.98.1
+    port: 3000
+    nonRoot: true
+    uid: 1000
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { cpu: 1000m, memory: 1Gi }
+    storage: 5Gi
+    storageMount: /app/data/storage
+    health:
+      type: http
+      path: /api/health
+    env:
+      APP_URL: "{public}"
+      PORT: "3000"
+      STORAGE_DRIVER: local
+      REDIS_URL: "redis://{svc:redis}:6379"
+      DISABLE_TELEMETRY: "true"
+      MAIL_DRIVER: smtp
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "25"
+    secrets:
+      APP_SECRET: app-secret
+      DATABASE_URL: "postgresql://docmost:{secret:db-password}@{svc:db}:5432/docmost?schema=public"
+
+  - suffix: db
+    role: PostgreSQL database
+    kind: database
+    type: postgres
+    image: postgres:16.16-alpine
+    port: 5432
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { cpu: 250m, memory: 256Mi }
+    storage: 2Gi
+    env:
+      POSTGRES_DB: docmost
+      POSTGRES_USER: docmost
+    secrets:
+      POSTGRES_PASSWORD: db-password
+
+  - suffix: redis
+    role: Cache, job queue and live editing events
+    kind: cache
+    type: redis
+    image: redis:7.4.12-alpine
+    port: 6379
+    resources:
+      requests: { cpu: 10m, memory: 16Mi }
+      limits: { cpu: 100m, memory: 64Mi }
+    storage: 1Gi
