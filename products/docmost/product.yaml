@@ -20,7 +20,7 @@ access: >-
   reach it through the project tunnel.
 notes:
   - "Without a first account set at install, the first person who opens the page creates the workspace and becomes its owner: open it yourself before giving the product a public address."
-  - "Email is off: invite people by copying the invitation link from the Members page; password resets are not sent."
+  - "Email goes through a project SMTP account, picked at install or later in the product block. Without one, invite people by copying the invitation link from the Members page; password resets are not sent."
   - "Draw.io diagrams load their editor from diagrams.net in the browser."
   - "Backups are off by default: turn them on for the docmost-db database in the Databases tab; each backup also snapshots the attachments volume."
 
@@ -86,6 +86,23 @@ actions:
       - "{param:admin_password}"
       - "{param:workspace_name}"
 
+mail:
+  help: Invitations, password resets and comment notifications.
+  env:
+    MAIL_DRIVER: smtp
+    SMTP_HOST: "{smtp:host}"
+    SMTP_PORT: "{smtp:port}"
+    SMTP_SECURE: "false"
+    MAIL_FROM_ADDRESS: "{smtp:from}"
+    MAIL_FROM_NAME: "{smtp:from-name}"
+  secrets:
+    SMTP_USERNAME: "{smtp:username}"
+    SMTP_PASSWORD: "{smtp:password}"
+  offEnv:
+    MAIL_DRIVER: smtp
+    SMTP_HOST: 127.0.0.1
+    SMTP_PORT: "25"
+
 components:
   - role: Wiki, editor and real-time collaboration
     kind: custom
@@ -107,9 +124,6 @@ components:
       STORAGE_DRIVER: local
       REDIS_URL: "redis://{svc:redis}:6379"
       DISABLE_TELEMETRY: "true"
-      MAIL_DRIVER: smtp
-      SMTP_HOST: 127.0.0.1
-      SMTP_PORT: "25"
     secrets:
       APP_SECRET: app-secret
       DATABASE_URL: "postgresql://docmost:{secret:db-password}@{svc:db}:5432/docmost?schema=public"
