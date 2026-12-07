@@ -121,6 +121,49 @@ actions:
 
 The action only runs when every parameter in `needs` has a value.
 
+### Mail
+
+A product that sends mail declares it once; the owner then picks a project SMTP account at install
+(or later in the product block), or none.
+
+```yaml
+mail:
+  help: Invitations and password resets.
+  required: false
+  component: ""
+  env:
+    MAIL_FROM: "{smtp:from-name} <{smtp:from}>"
+  secrets:
+    EMAIL_URL: "smtp+tls://{smtp:userinfo}@{smtp:host}:{smtp:port}"
+  offEnv:
+    EMAIL_URL: consolemail://
+```
+
+| Field | Meaning |
+|---|---|
+| `help` | shown above the account picker |
+| `required` | the product cannot be installed without an account |
+| `component` | suffix of the component that sends mail; the main one when empty |
+| `env` | public variables set when an account is picked |
+| `secrets` | secret variables set when an account is picked |
+| `offEnv` | public variables set when no account is picked |
+
+Placeholders, only inside `mail`:
+
+| Placeholder | Value | Where |
+|---|---|---|
+| `{smtp:host}` | mail server hostname | env, secrets |
+| `{smtp:port}` | submission port (STARTTLS) | env, secrets |
+| `{smtp:tls-port}` | implicit TLS port | env, secrets |
+| `{smtp:username}` | login of the account | env, secrets |
+| `{smtp:from}` | sender address | env, secrets |
+| `{smtp:from-name}` | sender name | env, secrets |
+| `{smtp:password}` | password | secrets only |
+| `{smtp:userinfo}` | `login:password`, escaped for a URL | secrets only |
+
+The variables of `mail` must not also be set in the component's own `env` or `secrets`. A password
+rotation or a change of account rewrites them and restarts the component.
+
 ## Images
 
 Use the upstream image whenever it works. When a product needs its own build, add
