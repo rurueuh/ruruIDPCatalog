@@ -100,11 +100,14 @@ Parameters build the install form.
 |---|---|
 | `text`, `email` | free value |
 | `password` | never written to git or to a variable, only usable in an action; needs `minLen` of 8 or more |
+| `secret` | a value from another service (client secret, private key); multi-line, up to 8192 characters; never generated, written to git or to a public variable, only usable in `secrets` and actions |
 | `bool` | `on` and `off` give the text the placeholder becomes; needs a `default` |
 | `size` | size of the volume of the component named in `volume` (`main` for the main one), in whole `Gi` |
 | `hostname` | public hostname for the component named in `component`; `requiredWithAddress: true` makes it mandatory when the main component is public |
 
-`group` places the field in the form: `access`, `account`, `options` or `storage`. Parameters of the
+`required: true` refuses the install while the parameter is empty.
+
+`group` places the field in the form: `connection` (values from the services the product connects to), `access`, `account`, `options` or `storage`. Parameters of the
 `account` group are all-or-nothing.
 
 ### Actions
@@ -172,6 +175,18 @@ as the `VERSION` argument). A push to `main` builds it and publishes
 `ghcr.io/rurueuh/catalog-<name>:<version>-<content>`, where `<content>` is the hash of the
 `images/<name>` folder: any change gives a new tag and an unchanged folder is not rebuilt. After the
 build, the workflow points every product that uses `catalog-<name>` at the new tag on `main`.
+
+When the Dockerfile lives in another repository, put a `SOURCE` file next to `VERSION` instead of a
+`Dockerfile`:
+
+```
+repo=https://github.com/rurueuh/diffkit.git
+ref=<full commit sha>
+dockerfile=docker/Dockerfile
+```
+
+The image is then built from that commit, with `dockerfile` relative to the repository root.
+Changing `ref` gives a new tag.
 
 ## Versions and updates
 

@@ -44,6 +44,16 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$version-$content" >> "$GITHUB_OUTPUT"
           echo "repo=ghcr.io/$owner/catalog-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+          source="images/${{ matrix.image }}/SOURCE"
+          if [ -f "$source" ]; then
+            repo=$(sed -n 's/^repo=//p' "$source")
+            ref=$(sed -n 's/^ref=//p' "$source")
+            echo "context=$repo#$ref" >> "$GITHUB_OUTPUT"
+            echo "file=$(sed -n 's/^dockerfile=//p' "$source")" >> "$GITHUB_OUTPUT"
+          else
+            echo "context=images/${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+            echo "file=" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: docker/login-action@v3
         with:
@@ -65,7 +75,8 @@ jobs:
       - uses: docker/build-push-action@v6
         if: steps.exists.outputs.built == 'false'
         with:
-          context: images/${{ matrix.image }}
+          context: ${{ steps.version.outputs.context }}
+          file: ${{ steps.version.outputs.file }}
           push: true
           build-args: |
             VERSION=${{ steps.version.outputs.version }}

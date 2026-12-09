@@ -1,0 +1,3 @@
+repo=https://github.com/rurueuh/diffkit.git
+ref=47a88c6eb1ee2477b080b56af31ff66cb7abd03b
+dockerfile=docker/Dockerfile
