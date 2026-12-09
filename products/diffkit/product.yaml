@@ -86,7 +86,7 @@ params:
 components:
   - role: Dashboard, GitHub sign-in and webhooks
     kind: custom
-    image: ghcr.io/rurueuh/catalog-diffkit:2026.12.09-56b87c6
+    image: ghcr.io/rurueuh/catalog-diffkit:2026.12.10-f3134c6b
     port: 3000
     nonRoot: true
     uid: 1000
