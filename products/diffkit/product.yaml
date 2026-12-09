@@ -1,0 +1,63 @@
+id: diffkit
+name: DiffKit
+category: Development
+license: MIT
+website: https://github.com/stylessh/diffkit
+summary: Fast GitHub dashboard for pull requests, issues and code reviews.
+description: >-
+  DiffKit shows the pull requests, issues and review requests of your GitHub accounts and
+  organizations in one place, with a diff viewer for reviewing changes and commenting inline. It
+  signs in with GitHub and reads GitHub through a GitHub App of your own, so nothing goes through a
+  third-party service. DiffKit is in alpha upstream: expect rough edges.
+useCases:
+  - Follow every open pull request and review request of the team from one page
+  - Review a pull request diff and comment inline
+  - Track assigned issues across repositories and organizations
+data: >-
+  Sessions, cached GitHub data and the GitHub App credentials are kept on a volume inside the
+  project. GitHub stays the source of truth: removing the product deletes the volume, not anything
+  on GitHub.
+access: >-
+  One web page. Give it a public address: GitHub sends people back to it after sign-in, and
+  delivers its webhooks there.
+notes:
+  - "On first visit, a setup page asks for the setup code, creates your GitHub App in one click (for your account or an organization) and takes the client ID and secret of a GitHub OAuth App you register. Without a setup code chosen at install, the code is printed in the logs of the diffkit component."
+  - "Then sign in with GitHub and install your GitHub App on the accounts or organizations whose repositories DiffKit should show."
+  - "The image is built from the rurueuh/diffkit fork, which only adds the container (DiffKit upstream runs on Cloudflare); it follows upstream every day."
+  - "Image and video uploads in comments are not available."
+
+params:
+  - key: setup_code
+    label: Setup code
+    type: password
+    group: account
+    minLen: 8
+    help: Asked once, on the setup page that connects GitHub. Without one, a code is printed in the component logs.
+  - key: data_storage
+    label: Data
+    type: size
+    group: storage
+    default: 1Gi
+    volume: main
+    help: Sessions and the cache of GitHub data.
+
+components:
+  - role: Dashboard, GitHub sign-in and webhooks
+    kind: custom
+    image: ghcr.io/rurueuh/catalog-diffkit:2026.12.09-56b87c6
+    port: 3000
+    nonRoot: true
+    uid: 1000
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { cpu: 1000m, memory: 1Gi }
+    storage: 1Gi
+    storageMount: /data
+    health:
+      type: http
+      path: /api/health
+    env:
+      PUBLIC_URL: "{public}"
+    secrets:
+      BETTER_AUTH_SECRET: auth-secret
+      SETUP_CODE: "{param:setup_code}"
