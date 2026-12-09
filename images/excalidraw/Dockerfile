@@ -1,6 +1,6 @@
 ARG VERSION
 
-FROM node:22-bookworm AS build
+FROM node:26-bookworm AS build
 ARG VERSION
 RUN git clone --depth 1 --branch "v${VERSION}" https://github.com/excalidraw/excalidraw.git /src
 WORKDIR /src
