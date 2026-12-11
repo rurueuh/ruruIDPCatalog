@@ -167,6 +167,63 @@ Placeholders, only inside `mail`:
 The variables of `mail` must not also be set in the component's own `env` or `secrets`. A password
 rotation or a change of account rewrites them and restarts the component.
 
+### Shared instance
+
+A product may also run once for the whole platform, with a team per project inside it. People sign
+in with their platform account through the IDP's OpenID Connect provider; the platform creates the
+teams and their members. Only products of the main catalog can offer it, and the product must be
+able to keep projects apart by itself (teams, organizations or workspaces with their own members).
+
+```yaml
+shared:
+  variant: shared
+  summary: One Board for the platform, a team per project.
+  params: { db_storage: 5Gi }
+  quota: { cpu: "2", memory: 3Gi, storage: 10Gi }
+  redirectPath: /auth/oidc/callback
+  usePath: "/api/.+"
+  sync:
+    component: backend
+    command: [python3, -c, "...", "{spec}"]
+```
+
+| Field | Meaning |
+|---|---|
+| `variant` | the variant deployed as the shared instance; it is not offered for installation and cannot be the first one |
+| `summary` | shown on the card of the Catalog tab |
+| `params` | values of the variant's parameters for the shared instance |
+| `quota` | quota of the platform project `shared-<id>` that runs it |
+| `redirectPath` | path of the product's OpenID Connect callback |
+| `usePath` | regular expression of the request paths that mean someone uses it (successful requests only); an hour without one puts it to sleep |
+| `sync.component` | suffix of the component the hook runs in, `main` for the main one |
+| `sync.command` | the hook; `{spec}` becomes the JSON below |
+
+The instance answers on `<id>.<platform domain>`. In the shared variant only, `env` may use
+`{oidc:issuer}`, `{oidc:client-id}` and `{oidc:host}` (the provider's hostname), and a secret may be
+exactly `{oidc:client-secret}`.
+
+The hook runs every few minutes while the instance is awake, and must be idempotent. It gets:
+
+```json
+{
+  "domain": "board.example.org",
+  "users": [{"sub": "7", "email": "alice@example.org", "name": "alice", "admin": false}],
+  "teams": [{"project": "demo", "id": "team id from the last answer, empty the first time", "subs": ["7"]}],
+  "drop": ["ids of the teams of projects that left"],
+  "state": {"whatever": "the hook returned last time"}
+}
+```
+
+`users` lists the owners, co-owners and platform administrators of the joined projects that have an
+email (the `sub` is their platform user id and never changes). Members of a team who are not in its
+`subs` must be removed; people who are in no team any more should be blocked. The hook prints one line:
+
+```
+RURUIDP-SHARED {"teams": {"demo": "team id"}, "state": {...}}
+```
+
+The instance is removed, with its data, an hour after the last project leaves.
+
 ## Images
 
 Use the upstream image whenever it works. When a product needs its own build, add
