@@ -97,7 +97,7 @@ variants:
           path: /
         resources:
           requests: { cpu: 10m, memory: 32Mi }
-          limits: { cpu: 200m, memory: 128Mi }
+          limits: { cpu: 200m, memory: 256Mi }
         env:
           PENPOT_BACKEND_URI: "http://{svc:backend}:6060"
           PENPOT_EXPORTER_URI: "http://{svc:exporter}:6061"
@@ -199,7 +199,7 @@ variants:
         uid: 10001
         resources:
           requests: { cpu: 10m, memory: 32Mi }
-          limits: { cpu: 200m, memory: 128Mi }
+          limits: { cpu: 200m, memory: 256Mi }
         storage: 5Gi
         storageMount: /data
         command:
@@ -253,7 +253,7 @@ variants:
           path: /
         resources:
           requests: { cpu: 10m, memory: 32Mi }
-          limits: { cpu: 200m, memory: 128Mi }
+          limits: { cpu: 200m, memory: 256Mi }
         env:
           PENPOT_BACKEND_URI: "http://{svc:backend}:6060"
           PENPOT_EXPORTER_URI: "http://{svc:exporter}:6061"
@@ -360,7 +360,7 @@ variants:
         uid: 10001
         resources:
           requests: { cpu: 10m, memory: 32Mi }
-          limits: { cpu: 200m, memory: 128Mi }
+          limits: { cpu: 200m, memory: 256Mi }
         storage: 10Gi
         storageMount: /data
         command:
