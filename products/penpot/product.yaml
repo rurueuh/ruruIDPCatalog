@@ -97,7 +97,7 @@ variants:
           path: /
         resources:
           requests: { cpu: 10m, memory: 32Mi }
-          limits: { cpu: 200m, memory: 256Mi }
+          limits: { cpu: 200m, memory: 128Mi }
         env:
           PENPOT_BACKEND_URI: "http://{svc:backend}:6060"
           PENPOT_EXPORTER_URI: "http://{svc:exporter}:6061"
@@ -253,7 +253,7 @@ variants:
           path: /
         resources:
           requests: { cpu: 10m, memory: 32Mi }
-          limits: { cpu: 200m, memory: 256Mi }
+          limits: { cpu: 200m, memory: 128Mi }
         env:
           PENPOT_BACKEND_URI: "http://{svc:backend}:6060"
           PENPOT_EXPORTER_URI: "http://{svc:exporter}:6061"
