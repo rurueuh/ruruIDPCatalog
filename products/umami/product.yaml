@@ -55,7 +55,7 @@ actions:
 components:
   - role: Dashboard and visit collector
     kind: custom
-    image: ghcr.io/umami-software/umami:3.5.0
+    image: ghcr.io/umami-software/umami:3.5.1
     port: 3000
     resources:
       requests: { cpu: 50m, memory: 256Mi }
