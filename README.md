@@ -231,7 +231,8 @@ Use the upstream image whenever it works. When a product needs its own build, ad
 as the `VERSION` argument). A push to `main` builds it and publishes
 `ghcr.io/rurueuh/catalog-<name>:<version>-<content>`, where `<content>` is the hash of the
 `images/<name>` folder: any change gives a new tag and an unchanged folder is not rebuilt. After the
-build, the workflow points every product that uses `catalog-<name>` at the new tag on `main`.
+build, the workflow points every product that uses `catalog-<name>` at the new tag on `main`. On a pull
+request, the `check-images` check builds the changed images without publishing them.
 
 When the Dockerfile lives in another repository, put a `SOURCE` file next to `VERSION` instead of a
 `Dockerfile`:
