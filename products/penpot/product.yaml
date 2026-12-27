@@ -180,7 +180,7 @@ variants:
         role: Cache and live collaboration events
         kind: cache
         type: redis
-        image: redis:7.4.12-alpine
+        image: redis:8.12.2-alpine
         port: 6379
         resources:
           requests: { cpu: 10m, memory: 16Mi }
@@ -341,7 +341,7 @@ variants:
         role: Cache and live collaboration events
         kind: cache
         type: redis
-        image: redis:7.4.12-alpine
+        image: redis:8.12.2-alpine
         port: 6379
         resources:
           requests: { cpu: 10m, memory: 16Mi }
