@@ -1,0 +1,59 @@
+name: check-images
+
+on:
+  pull_request:
+    paths:
+      - images/**
+      - .github/workflows/check-images.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: list
+        run: |
+          changed=
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD -- images | cut -d/ -f2 | sort -u | while read -r name; do [ ! -d "images/$name" ] || echo "$name"; done)
+          fi
+          [ -n "$changed" ] || changed=$(ls images)
+          echo "images=$(printf '%s\n' "$changed" | jq -R . | jq -sc .)" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJson(needs.list.outputs.images) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image without publishing it
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          dir="images/$IMAGE"
+          version=$(tr -d '[:space:]' < "$dir/VERSION")
+          if [ -f "$dir/SOURCE" ]; then
+            context="$(sed -n 's/^repo=//p' "$dir/SOURCE")#$(sed -n 's/^ref=//p' "$dir/SOURCE")"
+            file=$(sed -n 's/^dockerfile=//p' "$dir/SOURCE")
+            docker build --progress plain --build-arg "VERSION=$version" -t check -f "$file" "$context"
+          else
+            docker build --progress plain --build-arg "VERSION=$version" -t check "$dir"
+          fi
