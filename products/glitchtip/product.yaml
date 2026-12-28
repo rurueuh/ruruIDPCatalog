@@ -91,7 +91,7 @@ mail:
 components:
   - role: Dashboard, error collector and background jobs
     kind: custom
-    image: glitchtip/glitchtip:7.0.0
+    image: glitchtip/glitchtip:7.0.3
     port: 8000
     health:
       type: http
