@@ -92,12 +92,16 @@ jobs:
   products:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
 
       - name: point the products at the new images
+        id: products
         run: |
           set -e
           owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
@@ -117,7 +121,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qam "products: use the images built from $(git rev-parse --short HEAD)"
           for i in 1 2 3; do
-            git push origin HEAD:main && exit 0
+            if git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             git pull --rebase origin main
           done
           exit 1
+
+      - name: validate the products and move the stable tag
+        if: steps.products.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run validate.yml --ref main
