@@ -27,7 +27,7 @@ variants:
       - "Without a first account and with registration closed, create an account from a shell in the backend pod: python3 manage.py create-profile -n <name> -e <email> -p <password>"
       - "Email is off: invitations and password resets are not sent."
       - The backend takes about two minutes to start after each restart.
-      - "Backups are off by default: turn them on for the penpot-db database in the Databases tab; each backup also snapshots the S3 volume."
+      - "The penpot-db database is backed up every night. Change the schedule on its page under Databases. Each backup also snapshots the S3 volume."
 
     params:
       - key: admin_name

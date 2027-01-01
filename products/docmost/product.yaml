@@ -22,7 +22,7 @@ notes:
   - "Without a first account set at install, the first person who opens the page creates the workspace and becomes its owner: open it yourself before giving the product a public address."
   - "Email goes through a project SMTP account, picked at install or later in the product block. Without one, invite people by copying the invitation link from the Members page; password resets are not sent."
   - "Draw.io diagrams load their editor from diagrams.net in the browser."
-  - "Backups are off by default: turn them on for the docmost-db database in the Databases tab; each backup also snapshots the attachments volume."
+  - "The docmost-db database is backed up every night. Change the schedule on its page under Databases. Each backup also snapshots the attachments volume."
 
 params:
   - key: admin_name
